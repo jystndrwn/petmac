@@ -1,0 +1,48 @@
+name: Build ShinoPet for macOS
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        working-directory: shino-desktop-pet-mac
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Build ShinoPet.app
+        working-directory: shino-desktop-pet-mac
+        run: |
+          pyinstaller --noconfirm --windowed --name ShinoPet --add-data "assets:assets" shino_pet_mac.py
+          ditto -c -k --sequesterRsrc --keepParent dist/ShinoPet.app ShinoPet-macOS.zip
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShinoPet-macOS
+          path: shino-desktop-pet-mac/ShinoPet-macOS.zip
+
+      - name: Publish Release for Easy Download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0-mac
+          name: Shino Desktop Pet (macOS)
+          files: shino-desktop-pet-mac/ShinoPet-macOS.zip
+          body: |
+            Download `ShinoPet-macOS.zip`, extract it, then right-click `ShinoPet.app` -> **Open** on first launch!
